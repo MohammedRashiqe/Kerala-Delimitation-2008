@@ -23,4 +23,4 @@ The original 11 MB boundary file (`data/source/KLA_AC_2026.geojson`) is delibera
 - Map library: [Leaflet](https://leafletjs.com/) 1.9.4, BSD-2-Clause (`vendor/leaflet/LICENSE`).
 - Basemap tiles: Esri World Light Gray Base, (c) Esri, HERE, Garmin, OpenStreetMap contributors. Subject to Esri's terms of use.
 - Boundary data: OpenDataKerala. **The upstream repository declares no licence**, so the boundary derivative in `data/` is shared here with credit but without any licence grant from the original authors. If you plan to reuse it, ask them to add a licence first.
-- Code (`index.html`, `start-map.bat`): no licence has been chosen yet, so by default all rights are reserved by the author.
+- Code (`index.html`, `start-map.bat`): MIT, see `LICENSE`. This covers only those two files. It does not cover the boundary data in `data/` (see above) or the vendored Leaflet files, which keep their own licence.

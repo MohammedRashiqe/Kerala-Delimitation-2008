@@ -1,0 +1,10 @@
+# Original 11 MB boundary file: its upstream repo declares no licence, so it is not redistributed here
+data/source/
+
+# Editor / tool leftovers
+.Rhistory
+.claude/
+__pycache__/
+*.pyc
+Thumbs.db
+.DS_Store

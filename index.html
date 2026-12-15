@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kerala assembly constituencies · 2008 delimitation</title>
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<style>
+  :root {
+    --bg: #f4f5f7; --panel: #ffffff; --ink: #1f2933; --muted: #637083; --line: #e2e6ea;
+    --accent: #1f5fa8; --sc: #2b6cb0; --st: #2f855a; --gen: #d9dde3;
+    --radius: 8px;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--ink); background: var(--bg);
+    display: grid; grid-template-columns: 380px 1fr; overflow: hidden;
+  }
+  #panel { background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto; overflow-x: hidden; padding: 18px 18px 14px; display: flex; flex-direction: column; gap: 16px; }
+  #mapwrap { position: relative; height: 100vh; }
+  #map { height: 100%; background: #e9edf1; }
+  h1 { font-size: 18px; line-height: 1.25; margin: 0; letter-spacing: -.01em; }
+  .sub { color: var(--muted); margin: 3px 0 0; font-size: 12.5px; }
+  h3.sec { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0 0 7px; font-weight: 600; }
+
+  input[type=search] { width: 100%; padding: 8px 10px; border: 1px solid #c9d0d8; border-radius: var(--radius); font: inherit; background: #fff; }
+  input[type=search]:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .seg button { font: inherit; font-size: 12.5px; padding: 7px 4px; border: 1px solid #c9d0d8; background: #fff; color: var(--ink); border-radius: var(--radius); cursor: pointer; }
+  .seg button:hover { background: #f0f3f6; }
+  .seg button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  .legend-head { display: flex; justify-content: space-between; align-items: baseline; }
+  .legend-head a { font-size: 12px; color: var(--accent); cursor: pointer; text-decoration: underline; visibility: hidden; }
+  .legend-head a.on { visibility: visible; }
+  .legend-note { color: var(--muted); font-size: 12px; margin: 0 0 6px; }
+  #legend { display: flex; flex-direction: column; gap: 1px; }
+  #legend.cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1px 6px; }
+  #legend.cols .n { display: none; }
+  .lg { display: flex; align-items: center; gap: 8px; width: 100%; padding: 3px 6px; border: 0; background: transparent; font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; border-radius: 5px; color: var(--ink); }
+  .lg:hover { background: #f0f3f6; }
+  .lg[aria-pressed=true] { background: #e6eef8; box-shadow: inset 0 0 0 1px #9db9d9; }
+  .lg .sw { flex: none; width: 18px; height: 12px; border-radius: 3px; border: 1px solid rgba(0,0,0,.18); }
+  .lg .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lg .n { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; }
+
+  .opts { display: flex; flex-direction: column; gap: 5px; font-size: 13px; }
+  .opts label { display: flex; align-items: center; gap: 7px; cursor: pointer; }
+
+  .hint { color: var(--muted); font-size: 12.5px; margin: -4px 0 0; }
+  #detail { position: absolute; top: 12px; right: 12px; z-index: 1000; width: min(350px, calc(100% - 84px)); max-height: calc(100% - 24px); overflow-y: auto;
+    background: #fff; border-radius: 10px; box-shadow: 0 4px 18px rgba(0,0,0,.28); padding: 14px 14px 12px; }
+  #detail[hidden] { display: none; }
+  #detail .close { position: absolute; top: 6px; right: 8px; border: 0; background: transparent; font-size: 22px; line-height: 1; cursor: pointer; color: var(--muted); padding: 2px 6px; border-radius: 5px; }
+  #detail .close:hover { background: #eef1f4; color: var(--ink); }
+  #detail h2 { font-size: 17px; margin: 0 24px 2px 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .badge { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 99px; color: #fff; letter-spacing: .02em; }
+  .badge.SC { background: var(--sc); } .badge.ST { background: var(--st); } .badge.General { background: #8a94a1; }
+  .meta { color: var(--muted); margin: 0 0 10px; font-size: 12.5px; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 0 0 12px; }
+  .stat { background: #f6f8fa; border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 9px; }
+  .stat dt { font-size: 11px; color: var(--muted); margin: 0; }
+  .stat dd { margin: 1px 0 0; font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .stat small { display: block; font-size: 11px; font-weight: 400; color: var(--muted); }
+  .bar { height: 5px; border-radius: 3px; background: #e5e9ee; margin-top: 5px; position: relative; overflow: hidden; }
+  .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; }
+  #detail h4 { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 12px 0 5px; font-weight: 600; }
+  .extent { margin: 0; font-size: 12.5px; max-height: 150px; overflow-y: auto; padding-right: 4px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chips button { font: inherit; font-size: 12px; padding: 3px 8px; border: 1px solid #c9d0d8; border-radius: 99px; background: #fff; cursor: pointer; }
+  .chips button:hover { background: #eef3f9; }
+  .chips button.cur { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+  footer { margin-top: auto; color: var(--muted); font-size: 11.5px; line-height: 1.45; border-top: 1px solid var(--line); padding-top: 10px; }
+  footer a { color: var(--muted); }
+
+  .ac-label { color: #1b2330; font-size: 10.5px; font-weight: 600; white-space: nowrap; text-align: center; transform: translate(-50%, -50%); pointer-events: none;
+    text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff, 0 0 3px #fff; }
+  .leaflet-tooltip.ac-tip { border: 0; border-radius: 6px; padding: 6px 9px; box-shadow: 0 2px 8px rgba(0,0,0,.25); font: 12.5px/1.4 system-ui, sans-serif; color: var(--ink); }
+  .ac-tip b { font-size: 13px; } .ac-tip span { color: var(--muted); }
+  .leaflet-container { font-family: inherit; }
+  #err { color: #b42318; }
+
+  @media (max-width: 860px) {
+    body { display: block; overflow: auto; }
+    #mapwrap { height: auto; }
+    #map { height: 58vh; }
+    #detail { position: static; width: auto; max-height: none; border-radius: 0; box-shadow: none; border-top: 1px solid var(--line); }
+    #panel { border-right: 0; border-top: 1px solid var(--line); overflow: visible; }
+  }
+</style>
+</head>
+<body>
+<aside id="panel">
+  <header>
+    <h1>Kerala assembly constituencies</h1>
+    <p class="sub">140 seats · 2008 delimitation · 2001 Census</p>
+  </header>
+
+  <div>
+    <h3 class="sec">Find a constituency</h3>
+    <input id="search" type="search" list="ac-list" placeholder="Type a name, e.g. Palakkad" autocomplete="off" aria-label="Find a constituency">
+    <datalist id="ac-list"></datalist>
+  </div>
+
+  <div>
+    <h3 class="sec">Colour map by</h3>
+    <div class="seg" id="metrics" role="group" aria-label="Colour map by"></div>
+  </div>
+
+  <div>
+    <div class="legend-head"><h3 class="sec" id="lg-title">Legend</h3><a id="lg-clear" role="button" tabindex="0">Clear highlight</a></div>
+    <p class="legend-note" id="lg-note"></p>
+    <div id="legend"></div>
+  </div>
+
+  <div class="opts">
+    <label><input type="checkbox" id="o-res" checked> Outline reserved seats (SC / ST)</label>
+    <label><input type="checkbox" id="o-names" checked> Constituency names when zoomed in</label>
+    <label><input type="checkbox" id="o-base" checked> Basemap</label>
+  </div>
+
+  <p class="hint">Hover over the map for a quick look. Click a constituency to open its details; Esc clears.</p>
+
+  <footer>
+    Boundaries: <a href="https://github.com/opendatakerala/kerala-assembly-map" target="_blank" rel="noopener">OpenDataKerala</a> (community-digitised, lightly simplified; not an official Election Commission file).
+    Names, districts, reservation status, population and extents: Delimitation Commission of India, <i>Changing Face of Electoral India: Delimitation 2008</i>, Kerala (Papers 3–5, Tables A and B).
+  </footer>
+</aside>
+<div id="mapwrap">
+  <div id="map" role="application" aria-label="Map of Kerala assembly constituencies"></div>
+  <section id="detail" hidden aria-live="polite"></section>
+</div>
+
+<script src="vendor/leaflet/leaflet.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  // ------------------------------------------------------------------ colour schemes
+  const BLUES  = ['#f7fbff','#deebf7','#c6dbef','#9ecae1','#6baed6','#4292c6','#2171b5','#08519c','#08306b'];
+  const GREENS = ['#f7fcf5','#e5f5e0','#c7e9c0','#a1d99b','#74c476','#41ab5d','#238b45','#005a32'];
+  const ORANGE = ['#fff5eb','#fee6ce','#fdd0a2','#fdae6b','#fd8d3c','#e6550d','#a63603'];
+  const DISTRICT_ORDER = ['Kasaragod','Kannur','Wayanad','Kozhikode','Malappuram','Palakkad','Thrissur','Ernakulam','Idukki','Kottayam','Alappuzha','Pathanamthitta','Kollam','Thiruvananthapuram'];
+  const DISTRICT_COLORS = ['#4e79a7','#f28e2b','#e15759','#76b7b2','#59a14f','#edc948','#b07aa1','#ff9da7','#9c755f','#bab0ac','#1b9e77','#d95f02','#7570b3','#e7298a'];
+  const RES_COLORS = { General: '#d9dde3', SC: '#2b6cb0', ST: '#2f855a' };
+  const RES_LABEL = { General: 'General', SC: 'Reserved: Scheduled Castes', ST: 'Reserved: Scheduled Tribes' };
+  const lsColor = i => `hsl(${(i * 137.508) % 360}, ${i % 2 ? 52 : 60}%, ${i % 2 ? 66 : 58}%)`;
+
+  const fmtN = n => n.toLocaleString('en-IN');
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  const $ = id => document.getElementById(id);
+  const state = { metric: 'pct_sc', focus: null, selected: null, hover: null, reserved: true, names: true, base: true };
+
+  let FEATS = [], BY_AC = {}, METRICS = {}, ranks = {}, STATE = {};
+  let map, mainLayer, resLayer, hoverLayer, selHalo, selLayer, labelGroup, baseTiles;
+
+  // ------------------------------------------------------------------ metrics
+  function classMetric(key, label, note, breaks, colors, valueOf, fmtVal, labelOf) {
+    return { key, label, note, kind: 'class', breaks, colors, valueOf, fmtVal,
+      classOf: f => { const v = valueOf(f.properties); for (let i = 0; i < colors.length; i++) if (v >= breaks[i] && v < breaks[i + 1]) return i; return colors.length - 1; },
+      legend() {
+        return colors.map((c, i) => ({ key: i, color: c, label: labelOf(i), test: f => this.classOf(f) === i }));
+      },
+      colorOf(f) { return colors[this.classOf(f)]; },
+      tip: p => fmtVal(valueOf(p)) };
+  }
+  function catMetric(key, label, note, groups, valueOf, valueLabel) {
+    return { key, label, note, kind: 'cat',
+      legend: () => groups.map(g => ({ key: g.key, color: g.color, label: g.label, test: f => valueOf(f.properties) === g.key })),
+      colorOf: f => groups.find(g => g.key === valueOf(f.properties)).color,
+      tip: p => valueLabel(p) };
+  }
+  const pctLabel = (b, i, n, suf = '%') => i === 0 ? `< ${b[1]}${suf}` : i === n - 1 ? `≥ ${b[i]}${suf}` : `${b[i]} – ${b[i + 1]}${suf}`;
+
+  function buildMetrics() {
+    const scB = [0, 4, 6, 8, 10, 12, 14, 17, 20, 100];
+    const stB = [0, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 100];
+    const pB  = [0, 205000, 215000, 225000, 235000, 245000, 260000, 1e9];
+    METRICS.pct_sc = classMetric('pct_sc', '% SC', 'Share of the 2001 population that is Scheduled Caste', scB, BLUES, p => p.pct_sc, v => v.toFixed(2) + '% SC', i => pctLabel(scB, i, BLUES.length));
+    METRICS.pct_st = classMetric('pct_st', '% ST', 'Share of the 2001 population that is Scheduled Tribe (most seats are under 1%)', stB, GREENS, p => p.pct_st, v => v.toFixed(2) + '% ST', i => pctLabel(stB, i, GREENS.length));
+    METRICS.total  = classMetric('total', 'Population', '2001 Census population of the constituency', pB, ORANGE, p => p.total, v => fmtN(v) + ' people',
+      i => i === 0 ? '< 205k' : i === ORANGE.length - 1 ? '≥ 260k' : `${pB[i] / 1000} – ${pB[i + 1] / 1000}k`);
+    METRICS.reserved = catMetric('reserved', 'Reserved seats', '14 seats reserved for SC, 2 for ST', [
+      { key: 'General', color: RES_COLORS.General, label: 'General' },
+      { key: 'SC', color: RES_COLORS.SC, label: RES_LABEL.SC },
+      { key: 'ST', color: RES_COLORS.ST, label: RES_LABEL.ST }], p => p.reserved, p => RES_LABEL[p.reserved]);
+    METRICS.district = catMetric('district', 'District', 'Click a district to highlight it', DISTRICT_ORDER.map((d, i) => ({ key: d, color: DISTRICT_COLORS[i], label: d })), p => p.district, p => p.district + ' district');
+    const pcs = [...new Map(FEATS.map(f => [f.properties.pc_no, f.properties.pc_name])).entries()].sort((a, b) => a[0] - b[0]);
+    METRICS.pc = catMetric('pc', 'Lok Sabha seat', 'Each Lok Sabha constituency is a group of assembly constituencies', pcs.map(([n, name]) => ({ key: n, color: lsColor(n), label: `${n}. ${name}` })), p => p.pc_no, p => 'Lok Sabha: ' + p.pc_name);
+  }
+
+  function computeRanks() {
+    for (const k of ['pct_sc', 'pct_st', 'total']) {
+      const vals = FEATS.map(f => f.properties[k]);
+      ranks[k] = {}; FEATS.forEach(f => { ranks[k][f.properties.ac_no] = 1 + vals.filter(v => v > f.properties[k]).length; });
+    }
+    const tot = FEATS.reduce((a, f) => (a.t += f.properties.total, a.sc += f.properties.sc, a.st += f.properties.st, a), { t: 0, sc: 0, st: 0 });
+    STATE = { total: tot.t, pct_sc: 100 * tot.sc / tot.t, pct_st: 100 * tot.st / tot.t };
+    STATE.max = { pct_sc: Math.max(...FEATS.map(f => f.properties.pct_sc)), pct_st: Math.max(...FEATS.map(f => f.properties.pct_st)) };
+  }
+
+  // ------------------------------------------------------------------ styling
+  const focused = f => !state.focus || state.focus.test(f);
+  function styleFor(f) {
+    const on = focused(f);
+    return { fillColor: METRICS[state.metric].colorOf(f), fillOpacity: on ? 0.9 : 0.1, color: '#fff', weight: on ? 0.8 : 0.4, opacity: on ? 0.95 : 0.5, bubblingMouseEvents: false };
+  }
+  function restyle() { mainLayer.setStyle(styleFor); refreshOverlays(); }
+
+  function refreshOverlays() {
+    resLayer.clearLayers();
+    if (state.reserved) resLayer.addData({ type: 'FeatureCollection', features: FEATS.filter(f => f.properties.reserved !== 'General' && focused(f)) });
+    hoverLayer.clearLayers();
+    if (state.hover && state.hover !== state.selected) hoverLayer.addData(BY_AC[state.hover]);
+    selHalo.clearLayers(); selLayer.clearLayers();
+    if (state.selected) { selHalo.addData(BY_AC[state.selected]); selLayer.addData(BY_AC[state.selected]); }
+  }
+
+  // ------------------------------------------------------------------ legend
+  function renderMetrics() {
+    const box = $('metrics'); box.innerHTML = '';
+    for (const k of ['pct_sc', 'pct_st', 'total', 'reserved', 'district', 'pc']) {
+      const b = document.createElement('button'); b.textContent = METRICS[k].label; b.type = 'button';
+      b.setAttribute('aria-pressed', k === state.metric); b.onclick = () => setMetric(k); box.appendChild(b);
+    }
+  }
+  function renderLegend() {
+    const m = METRICS[state.metric];
+    $('lg-title').textContent = m.label === 'Lok Sabha seat' ? 'Lok Sabha seats' : m.label;
+    $('lg-note').textContent = m.note + ' · click an item to highlight those seats';
+    const items = m.legend();
+    const box = $('legend'); box.innerHTML = ''; box.className = state.metric === 'pc' ? 'cols' : '';
+    for (const it of items) {
+      const n = FEATS.filter(it.test).length;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'lg';
+      b.setAttribute('aria-pressed', !!(state.focus && state.focus.key === it.key));
+      b.innerHTML = `<span class="sw" style="background:${it.color}"></span><span class="t" title="${esc(it.label)}">${esc(it.label)}</span><span class="n">${n}</span>`;
+      b.onclick = () => { state.focus = (state.focus && state.focus.key === it.key) ? null : it; renderLegend(); restyle(); };
+      box.appendChild(b);
+    }
+    $('lg-clear').classList.toggle('on', !!state.focus);
+  }
+  function setMetric(k) { state.metric = k; state.focus = null; renderMetrics(); renderLegend(); restyle(); writeHash(); }
+
+  // ------------------------------------------------------------------ detail panel
+  function renderDetail(ac) {
+    const box = $('detail');
+    if (!ac) { box.hidden = true; box.innerHTML = ''; return; }
+    box.hidden = false; box.scrollTop = 0;
+    const p = BY_AC[ac].properties;
+    const sibs = FEATS.filter(f => f.properties.pc_no === p.pc_no).map(f => f.properties);
+    const stat = (title, val, sub, barPct, color) => `<div class="stat"><dt>${title}</dt><dd>${val}<small>${sub}</small></dd>${barPct == null ? '' : `<div class="bar"><i style="width:${barPct}%;background:${color}"></i></div>`}</div>`;
+    box.innerHTML = `
+      <button type="button" class="close" aria-label="Close details">×</button>
+      <h2>${esc(p.name)} <span class="badge ${p.reserved}">${p.reserved === 'General' ? 'General' : p.reserved + ' reserved'}</span></h2>
+      <p class="meta">Constituency no. ${p.ac_no} · ${esc(p.district)} district<br>Lok Sabha seat: ${esc(p.pc_name)} (no. ${p.pc_no})</p>
+      <dl class="stats">
+        ${stat('Population', fmtN(p.total), `#${ranks.total[ac]} of 140`, null)}
+        ${stat('Scheduled Castes', fmtN(p.sc), `${p.pct_sc.toFixed(2)}% · #${ranks.pct_sc[ac]}`, 100 * p.pct_sc / STATE.max.pct_sc, '#2b6cb0')}
+        ${stat('Scheduled Tribes', fmtN(p.st), `${p.pct_st.toFixed(2)}% · #${ranks.pct_st[ac]}`, 100 * p.pct_st / STATE.max.pct_st, '#2f855a')}
+      </dl>
+      <p class="meta" style="margin-top:-4px">Statewide: ${STATE.pct_sc.toFixed(2)}% SC · ${STATE.pct_st.toFixed(2)}% ST. Rank 1 = highest share.</p>
+      <h4>Extent (delimitation order, Table-A)</h4>
+      <p class="extent">${esc(p.extent)}</p>
+      <h4>Same Lok Sabha seat</h4>
+      <div class="chips">${sibs.map(s => `<button type="button" data-ac="${s.ac_no}" class="${s.ac_no === ac ? 'cur' : ''}">${esc(s.name)}</button>`).join('')}</div>`;
+    box.querySelector('.close').onclick = () => select(null);
+    box.querySelectorAll('.chips button').forEach(b => b.onclick = () => select(+b.dataset.ac, true));
+  }
+
+  // ------------------------------------------------------------------ selection & hover
+  function select(ac, zoom) {
+    state.selected = ac || null;
+    renderDetail(state.selected); refreshOverlays(); writeHash();
+    if (ac && zoom) {
+      const b = L.geoJSON(BY_AC[ac]).getBounds();
+      map.flyToBounds(b, { maxZoom: 11, padding: [50, 50], duration: 0.6 });
+    }
+  }
+  function tipHtml(p) {
+    const m = METRICS[state.metric];
+    return `<b>${esc(p.name)}</b> <span>no. ${p.ac_no}</span><br><span>${esc(p.district)} · ${p.reserved === 'General' ? 'General' : p.reserved + ' reserved'}</span><br>${esc(m.tip(p))}`;
+  }
+
+  // ------------------------------------------------------------------ labels
+  function buildLabels() {
+    labelGroup = L.layerGroup();
+    for (const f of FEATS) {
+      const [lng, lat] = f.properties.label;
+      L.marker([lat, lng], { interactive: false, keyboard: false, pane: 'acLabels',
+        icon: L.divIcon({ className: 'ac-label', html: esc(f.properties.name), iconSize: [0, 0] }) }).addTo(labelGroup);
+    }
+  }
+  function syncLabels() {
+    const show = state.names && map.getZoom() >= 9;
+    if (show && !map.hasLayer(labelGroup)) labelGroup.addTo(map);
+    if (!show && map.hasLayer(labelGroup)) map.removeLayer(labelGroup);
+  }
+
+  // ------------------------------------------------------------------ url state
+  function writeHash() {
+    const h = new URLSearchParams(); h.set('m', state.metric); if (state.selected) h.set('ac', state.selected);
+    history.replaceState(null, '', '#' + h.toString());
+  }
+  function readHash() {
+    const h = new URLSearchParams(location.hash.slice(1));
+    if (METRICS[h.get('m')]) state.metric = h.get('m');
+    const ac = +h.get('ac'); if (BY_AC[ac]) state.selected = ac;
+  }
+
+  // ------------------------------------------------------------------ boot
+  async function boot() {
+    let fc;
+    try { fc = await (await fetch('data/kerala_ac_2008.geojson')).json(); }
+    catch (e) { document.querySelector('.hint').innerHTML = '<span id="err">Could not load data/kerala_ac_2008.geojson. Open this page through the local server (http://localhost:8000), not by double-clicking the file.</span>'; return; }
+    FEATS = fc.features; FEATS.forEach(f => BY_AC[f.properties.ac_no] = f);
+    buildMetrics(); computeRanks(); readHash();
+
+    map = L.map('map', { preferCanvas: true, zoomSnap: 0.25, zoomDelta: 0.5, minZoom: 6, maxZoom: 14, zoomControl: true, attributionControl: true });
+    map.createPane('acLabels').style.zIndex = 620; map.getPane('acLabels').style.pointerEvents = 'none';
+    baseTiles = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, maxNativeZoom: 16,
+      attribution: 'Basemap © Esri, HERE, Garmin, © OpenStreetMap contributors' }).addTo(map);
+
+    const canvas = L.canvas({ padding: 0.5 });
+    mainLayer = L.geoJSON(fc, { renderer: canvas, style: styleFor, bubblingMouseEvents: false, onEachFeature: (f, layer) => {
+      layer.bindTooltip(() => tipHtml(f.properties), { sticky: true, className: 'ac-tip', direction: 'auto', opacity: 1 });
+      layer.on({
+        mouseover: () => { state.hover = f.properties.ac_no; refreshOverlays(); },
+        mouseout:  () => { state.hover = null; refreshOverlays(); },
+        click:     () => select(f.properties.ac_no, false),
+      });
+    } }).addTo(map);
+    const line = (color, weight, opacity = 1) => L.geoJSON(null, { renderer: canvas, interactive: false, style: { fill: false, color, weight, opacity, lineJoin: 'round' } }).addTo(map);
+    resLayer = line('#111827', 2, 0.9); hoverLayer = line('#111827', 2.2); selHalo = line('#ffffff', 5.5); selLayer = line('#111827', 2.4);
+    // keep the highlight layers above the reserved outline
+    [selHalo, selLayer, hoverLayer].forEach(l => l.bringToFront());
+
+    buildLabels();
+    map.fitBounds(mainLayer.getBounds(), { padding: [10, 10] });
+    map.setMaxBounds(mainLayer.getBounds().pad(1.2));
+    map.on('zoomend', syncLabels);
+    map.on('click', () => select(null));
+
+    // search
+    const dl = $('ac-list');
+    dl.innerHTML = FEATS.map(f => `<option value="${esc(f.properties.name)}">AC ${f.properties.ac_no} · ${esc(f.properties.district)}</option>`).join('');
+    const go = () => {
+      const q = $('search').value.trim().toLowerCase(); if (!q) return;
+      const hit = FEATS.find(f => f.properties.name.toLowerCase() === q) || FEATS.find(f => f.properties.name.toLowerCase().startsWith(q)) || FEATS.find(f => f.properties.name.toLowerCase().includes(q));
+      if (hit) { select(hit.properties.ac_no, true); $('search').blur(); }
+    };
+    $('search').addEventListener('change', go);
+    $('search').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+
+    // options
+    $('o-res').onchange = e => { state.reserved = e.target.checked; refreshOverlays(); };
+    $('o-names').onchange = e => { state.names = e.target.checked; syncLabels(); };
+    $('o-base').onchange = e => { state.base = e.target.checked; state.base ? baseTiles.addTo(map) : map.removeLayer(baseTiles); map.getContainer().style.background = state.base ? '#e9edf1' : '#ffffff'; };
+    $('lg-clear').onclick = () => { state.focus = null; renderLegend(); restyle(); };
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') { state.focus = null; renderLegend(); restyle(); select(null); } });
+
+    renderMetrics(); renderLegend(); refreshOverlays(); syncLabels();
+    if (state.selected) {
+      renderDetail(state.selected); refreshOverlays();
+      map.fitBounds(L.geoJSON(BY_AC[state.selected]).getBounds(), { maxZoom: 11, padding: [50, 50], animate: false });
+    }
+    window.__kerala = { state, select, setMetric, map };   // handy for debugging in the console
+  }
+  boot();
+})();
+</script>
+</body>
+</html>
